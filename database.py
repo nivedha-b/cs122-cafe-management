@@ -22,13 +22,6 @@ SQL_create_menuitem = """CREATE TABLE IF NOT EXISTS MenuItem (
         CHECK (availability IN (0, 1))
 )"""
 
-SQL_create_employee = """CREATE TABLE IF NOT EXISTS Employee (
-    employee_id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    username TEXT NOT NULL,
-    password TEXT NOT NULL
-)"""
-
 SQL_create_orders = """CREATE TABLE IF NOT EXISTS Orders (
     order_id INTEGER PRIMARY KEY,
     total REAL NOT NULL DEFAULT 0,
@@ -54,7 +47,6 @@ SQL_create_transactions = """CREATE TABLE IF NOT EXISTS Transactions (
 )"""
 
 c.execute(SQL_create_menuitem)
-c.execute(SQL_create_employee)
 c.execute(SQL_create_orders)
 c.execute(SQL_create_orderitem)
 c.execute(SQL_create_transactions)
@@ -66,19 +58,14 @@ c.execute("""INSERT INTO MenuItem (name, price, description, category, hot_avail
             ('Latte', 5.50, NULL, 'Drink', 1, 1, 1),
             ('Cappuccino', 5, NULL, 'Drink', 1, 1, 1),
             ('Matcha Latte', 6, NULL, 'Drink', 1, 1, 1),
-            ('Tiramisu Latte', 6, NULL, 'Drink', 0, 1, 1),
             ('Mocha', 5.50, NULL, 'Drink', 1, 1, 1),
             ('Affogato', 6, NULL, 'Drink', 0, 0, 1),
             ('Cold Brew', 5.50, NULL, 'Drink', 0, 1, 1),
             ('Chai', 5.50, NULL, 'Drink', 0, 1, 1),
-            ('Pistachio Latte', 6, NULL, 'Drink', 0, 1, 1),
             ('Croissant', 4, NULL, 'Food', 0, 0, 1),
             ('Muffin', 3.50, NULL, 'Food', 0, 0, 1),
-            ('Cinnamon Roll', 4.50, NULL, 'Food', 0, 0, 1),
-            ('Breakfast Sandwich', 7.50, NULL, 'Food', 0, 0, 1),
             ('Avocado Toast', 7, NULL, 'Food', 0, 0, 1),
-            ('Bagel', 4, NULL, 'Food', 0, 0, 1),
-            ('Yogurt Parfait', 5.50, NULL, 'Food', 0, 0, 1)""")
+            ('Bagel', 4, NULL, 'Food', 0, 0, 1)""")
 
 
 # Save (commit) the changes and close the connection
