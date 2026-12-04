@@ -13,9 +13,9 @@ SQL_create_menuitem = """CREATE TABLE IF NOT EXISTS MenuItem (
     name TEXT NOT NULL,
     price REAL NOT NULL,
     description TEXT,
-    category TEXT,
-        CHECK (category IN ('DRINKS', 'FOOD'))
-    hot_available INTEGER NOT NULL DEFAULT 1
+    category TEXT NOT NULL
+        CHECK (category IN ('DRINKS', 'FOOD')),
+    hot_available INTEGER NOT NULL DEFAULT 1 
         CHECK (hot_available IN (0, 1)),
     iced_available INTEGER NOT NULL DEFAULT 1
         CHECK (iced_available IN (0, 1)),
@@ -38,7 +38,7 @@ SQL_create_orderitem = """CREATE TABLE IF NOT EXISTS OrderItem (
     quantity INTEGER NOT NULL CHECK (quantity > 0),
     temperature TEXT,
     FOREIGN KEY (order_id) REFERENCES Orders(order_id),
-    FOREIGN KEY (item_id) REFERENCES MenuItem(item_id)
+    FOREIGN KEY (item_id) REFERENCES MenuItem(item_id),
     CHECK (temperature IS NULL OR temperature IN ('HOT', 'ICED'))
 )"""
 
@@ -58,18 +58,18 @@ c.execute(SQL_create_transactions)
 # Add menu items
 
 c.execute("""INSERT INTO MenuItem (name, price, description, category, hot_available, iced_available, availability)
-            VALUES ('Americano', 4.50, NULL, 'Drink', 1, 1, 1),
-            ('Latte', 5.50, NULL, 'Drink', 1, 1, 1),
-            ('Cappuccino', 5, NULL, 'Drink', 1, 1, 1),
-            ('Matcha Latte', 6, NULL, 'Drink', 1, 1, 1),
-            ('Mocha', 5.50, NULL, 'Drink', 1, 1, 1),
-            ('Affogato', 6, NULL, 'Drink', 0, 0, 1),
-            ('Cold Brew', 5.50, NULL, 'Drink', 0, 1, 1),
-            ('Chai', 5.50, NULL, 'Drink', 0, 1, 1),
-            ('Croissant', 4, NULL, 'Food', 0, 0, 1),
-            ('Muffin', 3.50, NULL, 'Food', 0, 0, 1),
-            ('Avocado Toast', 7, NULL, 'Food', 0, 0, 1),
-            ('Bagel', 4, NULL, 'Food', 0, 0, 1)""")
+            VALUES ('Americano', 4.50, NULL, 'DRINK', 1, 1, 1),
+            ('Latte', 5.50, NULL, 'DRINK', 1, 1, 1),
+            ('Cappuccino', 5, NULL, 'DRINK', 1, 1, 1),
+            ('Matcha Latte', 6, NULL, 'DRINK', 1, 1, 1),
+            ('Mocha', 5.50, NULL, 'DRINK', 1, 1, 1),
+            ('Affogato', 6, NULL, 'DRINK', 0, 0, 1),
+            ('Cold Brew', 5.50, NULL, 'DRINK', 0, 1, 1),
+            ('Chai', 5.50, NULL, 'DRINK', 0, 1, 1),
+            ('Croissant', 4, NULL, 'FOOD', 0, 0, 1),
+            ('Muffin', 3.50, NULL, 'FOOD', 0, 0, 1),
+            ('Avocado Toast', 7, NULL, 'FOOD', 0, 0, 1),
+            ('Bagel', 4, NULL, 'FOOD', 0, 0, 1)""")
 
 
 # Save (commit) the changes and close the connection
