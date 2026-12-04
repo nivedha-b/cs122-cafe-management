@@ -26,7 +26,8 @@ SQL_create_orders = """CREATE TABLE IF NOT EXISTS Orders (
     order_id INTEGER PRIMARY KEY,
     total REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL,
-    order_date TEXT
+    order_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (status IN ('PENDING', 'COMPLETED'))
 )"""
 
 SQL_create_orderitem = """CREATE TABLE IF NOT EXISTS OrderItem (
@@ -34,14 +35,16 @@ SQL_create_orderitem = """CREATE TABLE IF NOT EXISTS OrderItem (
     order_id INTEGER NOT NULL,
     item_id INTEGER NOT NULL,
     quantity INTEGER NOT NULL CHECK (quantity > 0),
+    temperature TEXT,
     FOREIGN KEY (order_id) REFERENCES Orders(order_id),
     FOREIGN KEY (item_id) REFERENCES MenuItem(item_id)
+    CHECK (temperature IS NULL OR temperature IN ('HOT', 'ICED'))
 )"""
 
 SQL_create_transactions = """CREATE TABLE IF NOT EXISTS Transactions (
     transaction_id INTEGER PRIMARY KEY,
     order_id INTEGER NOT NULL UNIQUE,
-    date_time TEXT,
+    date_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     amount REAL NOT NULL,
     FOREIGN KEY (order_id) REFERENCES Orders(order_id)
 )"""
