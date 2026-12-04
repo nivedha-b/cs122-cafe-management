@@ -14,6 +14,7 @@ SQL_create_menuitem = """CREATE TABLE IF NOT EXISTS MenuItem (
     price REAL NOT NULL,
     description TEXT,
     category TEXT,
+        CHECK (category IN ('DRINKS', 'FOOD'))
     hot_available INTEGER NOT NULL DEFAULT 1
         CHECK (hot_available IN (0, 1)),
     iced_available INTEGER NOT NULL DEFAULT 1
