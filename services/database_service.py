@@ -77,8 +77,21 @@ class DatabaseService:
         c = connection.cursor()
 
         c.execute("""
-            INSERT INTO TRANSACTION (order_id, amount)
+            INSERT INTO Transactions (order_id, amount)
             VALUES (?, ?)
         """, (transaction.order.order_id, transaction.amount)
         )
+
+        transaction.transaction_id = c.lastrowid
+
+        c.execute("""
+            UPDATE Orders
+            SET status = 'COMPLETED'
+            WHERE order_id = ?
+        """, (transaction.order.order_id,))
+
+        transaction.order.set_status("COMPLETED")
+
+        connection.commit()
+        connection.close()
     
