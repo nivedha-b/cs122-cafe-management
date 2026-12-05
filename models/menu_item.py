@@ -5,7 +5,6 @@ class MenuItem:
             item_id,
             name,
             price,
-            description,
             category,
             hot_available,
             iced_available,
@@ -14,7 +13,6 @@ class MenuItem:
         self.item_id = item_id
         self.name = name
         self.price = price
-        self.description = description
         self.category = category
         self.hot_available = hot_available
         self.iced_available = iced_available
