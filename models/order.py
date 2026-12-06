@@ -2,8 +2,9 @@ from models.order_item import OrderItem
 
 class Order:
 
-    def __init__(self):
+    def __init__(self, user):
         self.order_id = None
+        self.user = user
         self.items = []
         self.total = 0
         self.status = "PENDING"

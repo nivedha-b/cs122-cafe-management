@@ -24,9 +24,11 @@ SQL_create_menuitem = """CREATE TABLE IF NOT EXISTS MenuItem (
 
 SQL_create_orders = """CREATE TABLE IF NOT EXISTS Orders (
     order_id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
     total REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL,
     order_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id),
     CHECK (status IN ('PENDING', 'COMPLETED'))
 )"""
 
@@ -49,10 +51,19 @@ SQL_create_transactions = """CREATE TABLE IF NOT EXISTS Transactions (
     FOREIGN KEY (order_id) REFERENCES Orders(order_id)
 )"""
 
+SQL_create_users = """CREATE TABLE IF NOT EXISTS Users (
+    user_id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL
+)"""
+
 c.execute(SQL_create_menuitem)
 c.execute(SQL_create_orders)
 c.execute(SQL_create_orderitem)
 c.execute(SQL_create_transactions)
+c.execute(SQL_create_users)
 
 # Add menu items
 

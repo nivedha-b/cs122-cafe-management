@@ -1,6 +1,9 @@
 import sqlite3
+import hashlib
+import os
 
 from models.menu_item import MenuItem
+from models.user import User
 
 class DatabaseService:
 
@@ -47,10 +50,10 @@ class DatabaseService:
         c = connection.cursor()
 
         c.execute("""
-            INSERT INTO Orders (total, status)
-            VALUES (?, ?)
+            INSERT INTO Orders (user_id, total, status)
+            VALUES (?, ?, ?)
         """,
-            (order.total, order.status)
+            (order.user.user_id, order.total, order.status)
         )
 
         order.order_id = c.lastrowid
@@ -70,6 +73,7 @@ class DatabaseService:
             )
 
         connection.commit()
+        print(f"Order saved with order_id {order.order_id}, user_id {order.user.user_id}")
         connection.close()
 
     def save_transaction(self, transaction):
@@ -88,10 +92,107 @@ class DatabaseService:
             UPDATE Orders
             SET status = 'COMPLETED'
             WHERE order_id = ?
-        """, (transaction.order.order_id,))
+        """, (transaction.order.order_id,)
+        )
 
         transaction.order.set_status("COMPLETED")
 
         connection.commit()
+        print(f"Transaction saved with transaction_id {transaction.transaction_id}")
         connection.close()
     
+    def create_user(self, name, username, password):
+        connection = self.connect()
+        c = connection.cursor()
+
+        salt = os.urandom(16)
+
+        password_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode(),
+            salt,
+            100000
+        )
+
+        c.execute("""
+            INSERT INTO Users (name, username, password_hash, salt)
+            VALUES (?, ?, ?, ?)
+        """, (name, username, password_hash.hex(), salt.hex())
+        )
+
+        user_id = c.lastrowid
+
+        connection.commit()
+        connection.close()
+
+        print(f"New user created with user_id {user_id}")
+        return User(user_id, name, username)
+
+    def authenticate_user(self, username, password):
+        connection = self.connect()
+        c = connection.cursor()
+
+        c.execute("""
+            SELECT *
+            FROM Users
+            WHERE username = ?
+        """, (username,))
+
+        row = c.fetchone()
+
+        connection.close()
+
+        # No account with that username
+        if row is None:
+            return None
+
+        stored_hash = row[3]
+        stored_salt = bytes.fromhex(row[4])
+
+        entered_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode(),
+            stored_salt,
+            100000
+        ).hex()
+
+        if entered_hash == stored_hash:
+            return User(row[0], row[1], row[2])
+          
+        return None
+
+    def get_user_orders(self, user_id):
+        connection = self.connect()
+        c = connection.cursor()
+
+        c.execute("""
+            SELECT order_id, total, status, order_date
+            FROM Orders
+            WHERE user_id = ?
+            ORDER BY order_date DESC
+        """, (user_id,))
+
+        orders = c.fetchall()
+
+        connection.close()
+
+        return orders
+
+    def get_order_items_by_order(self, order_id):
+        connection = self.connect()
+        c = connection.cursor()
+
+        c.execute("""
+            SELECT M.name, O.quantity, O.temperature
+            FROM OrderItem O INNER JOIN MenuItem M
+            ON O.item_id = M.item_id
+            WHERE O.order_id = ?
+        """, (order_id,))
+
+        order_items = c.fetchall()
+        for item in order_items:
+            print(f"Retrieved {item[0]} x {item[1]} from order_id {order_id}")
+
+        connection.close()
+
+        return order_items
