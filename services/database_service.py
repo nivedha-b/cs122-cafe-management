@@ -113,8 +113,8 @@ class DatabaseService:
         )
 
         c.execute("""
-            INSERT INTO Users (name, username, password_hash)
-            VALUES (?, ?, ?)
+            INSERT INTO Users (name, username, password_hash, salt)
+            VALUES (?, ?, ?, ?)
         """, (name, username, password_hash.hex(), salt.hex())
         )
 
@@ -123,6 +123,7 @@ class DatabaseService:
         connection.commit()
         connection.close()
 
+        print(f"New user created with user_id {user_id}")
         return User(user_id, name, username)
 
     def authenticate_user(self, username, password):

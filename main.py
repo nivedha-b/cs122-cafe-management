@@ -1,3 +1,4 @@
+import sqlite3
 import tkinter as tk
 from tkinter import messagebox
 
@@ -17,6 +18,7 @@ BUTTON = "#694f3d"
 BUTTON_TEXT = "#ffffff"
 
 db_service = DatabaseService()
+current_user = None
 all_db_items = [item for item in db_service.get_menu_items() if item.availability]
 
 db_items = []
@@ -49,6 +51,180 @@ root.title("CS 122 Cafe Management")
 root.geometry("1100x720")
 root.minsize(900, 600)
 root.configure(bg=BG)
+
+# login
+def show_login():
+    login_window = tk.Toplevel(root)
+    login_window.title("Login")
+    login_window.geometry("400x350")
+    login_window.configure(bg=BG)
+
+    login_window.transient(root)
+    login_window.grab_set()
+    login_window.protocol("WM_DELETE_WINDOW", root.destroy)
+
+    tk.Label(
+        login_window,
+        text="Welcome!",
+        bg=BG,
+        fg=TEXT,
+        font=("Courier New", 20, "bold")
+    ).pack(pady=(30, 20))
+
+    tk.Label(
+        login_window,
+        text="Username",
+        bg=BG,
+        fg=TEXT
+    ).pack()
+
+    username_entry = tk.Entry(login_window)
+    username_entry.pack(pady=(5, 15))
+
+    tk.Label(
+        login_window,
+        text="Password",
+        bg=BG,
+        fg=TEXT
+    ).pack()
+
+    password_entry = tk.Entry(login_window, show="*")
+    password_entry.pack(pady=(5, 20))
+
+    def login():
+        global current_user
+    
+        username = username_entry.get()
+        password = password_entry.get()
+
+        user = db_service.authenticate_user(username, password)
+
+        if user is None:
+            messagebox.showerror(
+                "Login Failed",
+                "Incorrect username or password."
+            )
+            return
+
+        current_user = user
+        login_window.destroy()
+
+    tk.Button(
+        login_window,
+        text="LOG IN",
+        command=login
+    ).pack(pady=10)
+
+    tk.Button(
+        login_window,
+        text="SIGN UP",
+        command=show_signup
+    ).pack(pady=5)
+
+def show_signup():
+    signup_window = tk.Toplevel(root)
+    signup_window.title("Create Account")
+    signup_window.geometry("400x450")
+    signup_window.configure(bg=BG)
+
+    signup_window.transient(root)
+    signup_window.grab_set()
+
+    tk.Label(
+        signup_window,
+        text="Create Account",
+        bg=BG,
+        fg=TEXT,
+        font=("Courier New", 20, "bold")
+    ).pack(pady=(30,20))
+
+    tk.Label(
+        signup_window,
+        text="Name",
+        bg=BG,
+        fg=TEXT
+    ).pack()
+
+    name_entry = tk.Entry(signup_window)
+    name_entry.pack(pady=(5, 15))
+
+    tk.Label(
+        signup_window,
+        text="Username",
+        bg=BG,
+        fg=TEXT
+    ).pack()
+
+    username_entry = tk.Entry(signup_window)
+    username_entry.pack(pady=(5, 15))
+
+    tk.Label(
+        signup_window,
+        text="Password",
+        bg=BG,
+        fg=TEXT
+    ).pack()
+
+    password_entry = tk.Entry(signup_window, show="*")
+    password_entry.pack(pady=(5, 15))
+
+    tk.Label(
+        signup_window,
+        text="Confirm Password",
+        bg=BG,
+        fg=TEXT
+    ).pack()
+
+    confirm_password_entry = tk.Entry(signup_window, show="*")
+    confirm_password_entry.pack(pady=(5, 20))
+
+    def create_account():
+        name = name_entry.get().strip()
+        username = username_entry.get().strip()
+        password = password_entry.get()
+        confirm_password = confirm_password_entry.get()
+
+        # Check for empty fields
+        if not name or not username or not password or not confirm_password:
+            messagebox.showerror(
+                "Sign Up Error",
+                "Please fill in all fields."
+            )
+            return
+
+        # Check that passwords match
+        if password != confirm_password:
+            messagebox.showerror(
+                "Sign Up Error",
+                "Passwords do not match."
+            )
+            return
+
+        # Create user
+        try:
+            user = db_service.create_user(name, username, password)
+
+        except sqlite3.IntegrityError:
+            messagebox.showerror(
+                "Sign Up Error",
+                "That username is already taken."
+            )
+            return
+
+        messagebox.showinfo(
+            "Account Created",
+            "Your account was created successfully!"
+        )
+
+        signup_window.destroy()
+
+    tk.Button(
+        signup_window,
+        text="CREATE ACCOUNT",
+        command=create_account
+    ).pack(pady=10)
+
+            
 
 # functions
 def money(amount):
@@ -88,7 +264,7 @@ def checkout():
         messagebox.showinfo("Checkout", "Your order is empty.")
         return
 
-    order = Order()
+    order = Order(current_user)
     for entry in cart.values():
         order.add_item(
             items_by_id[entry["item_id"]],
@@ -462,4 +638,5 @@ tk.Button(
 ).pack(fill="x")
 
 refresh_order()
+show_login()
 root.mainloop()
