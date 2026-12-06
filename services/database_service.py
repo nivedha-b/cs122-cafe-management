@@ -1,6 +1,9 @@
 import sqlite3
+import hashlib
+import os
 
 from models.menu_item import MenuItem
+from models.user import User
 
 class DatabaseService:
 
@@ -47,10 +50,10 @@ class DatabaseService:
         c = connection.cursor()
 
         c.execute("""
-            INSERT INTO Orders (total, status)
-            VALUES (?, ?)
+            INSERT INTO Orders (user_id, total, status)
+            VALUES (?, ?, ?)
         """,
-            (order.total, order.status)
+            (order.user.user_id, order.total, order.status)
         )
 
         order.order_id = c.lastrowid
@@ -88,10 +91,69 @@ class DatabaseService:
             UPDATE Orders
             SET status = 'COMPLETED'
             WHERE order_id = ?
-        """, (transaction.order.order_id,))
+        """, (transaction.order.order_id,)
+        )
 
         transaction.order.set_status("COMPLETED")
 
         connection.commit()
         connection.close()
     
+    def create_user(self, name, username, password):
+        connection = self.connect()
+        c = connection.cursor()
+
+        salt = os.urandom(16)
+
+        password_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode(),
+            salt,
+            100000
+        )
+
+        c.execute("""
+            INSERT INTO Users (name, username, password_hash)
+            VALUES (?, ?, ?)
+        """, (name, username, password_hash.hex(), salt.hex())
+        )
+
+        user_id = c.lastrowid
+
+        connection.commit()
+        connection.close()
+
+        return User(user_id, name, username)
+
+    def authenticate_user(self, username, password):
+        connection = self.connect()
+        c = connection.cursor()
+
+        c.execute("""
+            SELECT *
+            FROM Users
+            WHERE username = ?
+        """, (username,))
+
+        row = c.fetchone()
+
+        connection.close()
+
+        # No account with that username
+        if row is None:
+            return None
+
+        stored_hash = row[3]
+        stored_salt = bytes.fromhex(row[4])
+
+        entered_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode(),
+            stored_salt,
+            100000
+        ).hex()
+
+        if entered_hash == stored_hash:
+            return User(row[0], row[1], row[2])
+          
+        return None

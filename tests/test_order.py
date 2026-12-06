@@ -6,9 +6,9 @@ from models.menu_item import MenuItem
 class TestOrder(unittest.TestCase):
 
     def setUp(self):
-            self.latte = MenuItem(1, "Latte", 5.50, None, "Drink", 1, 1, 1)
+            self.latte = MenuItem(1, "Latte", 5.50, "DRINK", 1, 1, 1)
 
-            self.croissant = MenuItem(2, "Croissant", 4.00, None, "Food", 0, 0, 1)
+            self.croissant = MenuItem(2, "Croissant", 4.00, "FOOD", 0, 0, 1)
 
             self.order = Order()
 

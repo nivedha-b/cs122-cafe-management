@@ -1,100 +1,465 @@
 import tkinter as tk
-from tkinter import *
-from tkinter import ttk
-from tkinter.ttk import *
+from tkinter import messagebox
 
-#import tkinter as tk
-#from tkinter import ttk
+import database
+from models.order import Order
+from models.transaction import Transaction
+from services.database_service import DatabaseService
 
 # colors
 BG = "#ccb19d"
-HD = "#694f3d"
-accent = "#e3bda3"
+HEADER = "#694f3d"
+ACCENT = "#e3bda3"
+CARD = "#fffaf6"
+TEXT = "#3d3028"
+MUTED = "#806b5c"
+BUTTON = "#694f3d"
+BUTTON_TEXT = "#ffffff"
+
+db_service = DatabaseService()
+all_db_items = [item for item in db_service.get_menu_items() if item.availability]
+
+db_items = []
+seen_menu_items = set()
+for item in all_db_items:
+    item_name = (item.name or "").strip()
+    item_category = (item.category or "").strip().upper()
+    item_key = (item_name.casefold(), item_category)
+    if item_key not in seen_menu_items:
+        seen_menu_items.add(item_key)
+        db_items.append(item)
+
+MENU_ITEMS = [
+    {
+        "id": item.item_id,
+        "name": item.name or "Unnamed Item",
+        "price": item.price,
+        "category": "DRINKS" if (item.category or "").strip().upper() in {"DRINK", "DRINKS"} else "FOOD",
+        "hot_available": bool(item.hot_available),
+        "iced_available": bool(item.iced_available),
+    }
+    for item in db_items
+]
+items_by_id = {item.item_id: item for item in db_items}
+
+cart = {}
 
 root = tk.Tk()
 root.title("CS 122 Cafe Management")
-root.geometry("1000x700")  # width x height
+root.geometry("1100x720")
+root.minsize(900, 600)
 root.configure(bg=BG)
 
-# heading
-header = tk.Frame(root, bg=HD, height=100)
-header.pack(fill=X)
+# functions
+def money(amount):
+    return f"${amount:.2f}"
 
-cafe_name = tk.Label(header, text="N Squared Cafe", bg=HD, fg="white", font=("Courier New", 24, "bold"))
+def add_to_order(item, temperature=None):
+    """Add one item to the in-memory order."""
+    key = (item["name"], temperature)
+    if key not in cart:
+        cart[key] = {
+            "item_id": item["id"],
+            "name": item["name"],
+            "price": item["price"],
+            "temperature": temperature,
+            "quantity": 0,
+        }
+    cart[key]["quantity"] += 1
+    refresh_order()
+
+def change_quantity(key, amount):
+    """Increase or decrease an item's quantity."""
+    if key not in cart:
+        return
+
+    cart[key]["quantity"] += amount
+    if cart[key]["quantity"] <= 0:
+        del cart[key]
+
+    refresh_order()
+
+def clear_order():
+    cart.clear()
+    refresh_order()
+
+def checkout():
+    if not cart:
+        messagebox.showinfo("Checkout", "Your order is empty.")
+        return
+
+    order = Order()
+    for entry in cart.values():
+        order.add_item(
+            items_by_id[entry["item_id"]],
+            entry["quantity"],
+            entry["temperature"],
+        )
+
+    try:
+        db_service.save_order(order)
+        db_service.save_transaction(Transaction(order))
+    except Exception as error:
+        messagebox.showerror("Checkout Error", f"Could not complete the order:\n{error}")
+        return
+
+    messagebox.showinfo(
+        "Checkout Complete",
+        f"Order #{order.order_id} completed.\nTotal: {money(order.total)}",
+    )
+    clear_order()
+
+def refresh_order():
+    for widget in order_items_frame.winfo_children():
+        widget.destroy()
+
+    item_count = sum(entry["quantity"] for entry in cart.values())
+    count_label.config(text=f"{item_count} item" + ("" if item_count == 1 else "s"))
+
+    total = 0.0
+
+    if not cart:
+        tk.Label(
+            order_items_frame,
+            text="Your order is empty",
+            bg="white",
+            fg=MUTED,
+            font=("Arial", 11),
+        ).pack(pady=25)
+    else:
+        for key, entry in cart.items():
+            line_total = entry["price"] * entry["quantity"]
+            total += line_total
+
+            row = tk.Frame(order_items_frame, bg="white")
+            row.pack(fill="x", pady=7)
+
+            description = entry["name"]
+            if entry["temperature"]:
+                description += f" ({entry['temperature'].title()})"
+
+            left = tk.Frame(row, bg="white")
+            left.pack(side="left", fill="x", expand=True)
+
+            tk.Label(
+                left, text=description, bg="white", fg=TEXT,
+                font=("Arial", 10, "bold"), anchor="w",
+            ).pack(anchor="w")
+
+            tk.Label(
+                left, text=f"{money(entry['price'])} each",
+                bg="white", fg=MUTED, font=("Arial", 9), anchor="w",
+            ).pack(anchor="w")
+
+            tk.Label(
+                row, text=money(line_total), bg="white", fg=TEXT,
+                font=("Arial", 10, "bold"), width=8, anchor="e",
+            ).pack(side="right", padx=(8, 0))
+
+            controls = tk.Frame(row, bg="white")
+            controls.pack(side="right")
+
+            make_quantity_button(
+                controls, "−",
+                lambda k=key: change_quantity(k, -1)
+            ).pack(side="left", padx=2)
+
+            tk.Label(
+                controls,
+                text=str(entry["quantity"]),
+                width=2,
+                bg="white",
+                fg=TEXT,
+                font=("Arial", 10)
+            ).pack(side="left")
+
+            make_quantity_button(
+                controls, "+",
+                lambda k=key: change_quantity(k, 1)
+            ).pack(side="left", padx=2)
+
+    total_label.config(text=money(total))
+
+
+def make_quantity_button(parent, text, command):
+    button_frame = tk.Frame(
+        parent,
+        bg="#b8a99e",
+        bd=1,
+        relief="solid"
+    )
+
+    button_label = tk.Label(
+        button_frame,
+        text=text,
+        bg="white",
+        fg=TEXT,
+        font=("Arial", 10, "bold"),
+        width=2,
+        padx=2,
+        pady=2
+    )
+    button_label.pack()
+
+    button_frame.bind("<Button-1>", lambda event: command())
+    button_label.bind("<Button-1>", lambda event: command())
+
+    return button_frame
+
+# header
+header = tk.Frame(root, bg=HEADER, height=85)
+header.pack(fill="x")
+header.pack_propagate(False)
+
+cafe_name = tk.Label(header, text="N Squared Cafe", bg=HEADER, fg="white", font=("Courier New", 24, "bold"))
 cafe_name.pack(pady=20)
 
-# main
+# main content
 main = tk.Frame(root, bg=BG)
-main.pack(fill=BOTH, expand=True)
+main.pack(fill="both", expand=True, padx=18, pady=18)
 
-# menu
 menu_section = tk.Frame(main, bg=BG)
-menu_section.pack(side="left", fill="both", expand=True, padx=(0, 25))
+menu_section.pack(side="left", fill="both", expand=True, padx=(0, 18))
 
-# order bar
 order_panel = tk.Frame(
     main,
-    bg="#ffffff",
-    width=350,
-    height=550,
-    padx=20,
-    pady=20,
-    highlightbackground=HD,
-    highlightthickness=1
+    bg="white",
+    width=370,
+    padx=18,
+    pady=18,
+    highlightbackground=HEADER,
+    highlightthickness=1,
 )
-
-order_panel.pack(side="right", padx=(10, 20))
+order_panel.pack(side="right", fill="y")
 order_panel.pack_propagate(False)
 
-# order heading
+
+# menu scrollable area
+tk.Label(
+    menu_section,
+    text="OUR MENU",
+    bg=BG,
+    fg=TEXT,
+    font=("Courier New", 19, "bold"),
+).pack(anchor="w", pady=(0, 10))
+
+menu_canvas = tk.Canvas(menu_section, bg=BG, highlightthickness=0)
+menu_scrollbar = tk.Scrollbar(menu_section, orient="vertical", command=menu_canvas.yview)
+menu_canvas.configure(yscrollcommand=menu_scrollbar.set)
+
+menu_scrollbar.pack(side="right", fill="y")
+menu_canvas.pack(side="left", fill="both", expand=True)
+
+cards_frame = tk.Frame(menu_canvas, bg=BG)
+canvas_window = menu_canvas.create_window((0, 0), window=cards_frame, anchor="nw")
+
+def update_scroll_region(event=None):
+    menu_canvas.configure(scrollregion=menu_canvas.bbox("all"))
+    menu_canvas.itemconfigure(canvas_window, width=menu_canvas.winfo_width())
+
+cards_frame.bind("<Configure>", update_scroll_region)
+menu_canvas.bind("<Configure>", update_scroll_region)
+
+def add_menu_card(parent, item, row, column):
+    """Create one clickable-looking menu card."""
+    card = tk.Frame(
+        parent,
+        bg=CARD,
+        padx=12,
+        pady=12,
+        highlightbackground="#b99b84",
+        highlightthickness=1,
+    )
+    card.grid(row=row, column=column, sticky="nsew", padx=7, pady=7)
+
+    tk.Label(
+        card,
+        text=item["name"],
+        bg=CARD,
+        fg=TEXT,
+        font=("Arial", 12, "bold"),
+        wraplength=190,
+        justify="left",
+    ).pack(anchor="w")
+
+    tk.Label(
+        card,
+        text=money(item["price"]),
+        bg=CARD,
+        fg=HEADER,
+        font=("Arial", 15, "bold"),
+    ).pack(anchor="w", pady=(5, 9))
+
+    if item["category"] == "DRINKS":
+        options = tk.Frame(card, bg=CARD)
+        options.pack(fill="x")
+
+        if item["hot_available"]:
+            tk.Button(
+                options,
+                text="HOT  +",
+                command=lambda i=item: add_to_order(i, "HOT"),
+                fg=TEXT,
+                activebackground="#80624e",
+                activeforeground="white",
+                relief="flat",
+                font=("Arial", 9, "bold"),
+                padx=7,
+                pady=5,
+                cursor="hand2",
+            ).pack(side="left", expand=True, fill="x", padx=(0, 3))
+
+        if item["iced_available"]:
+            tk.Button(
+                options,
+                text="ICED  +",
+                command=lambda i=item: add_to_order(i, "ICED"),
+                fg=TEXT,
+                activebackground="#d3a98d",
+                relief="flat",
+                font=("Arial", 9, "bold"),
+                padx=7,
+                pady=5,
+                cursor="hand2",
+            ).pack(side="left", expand=True, fill="x", padx=(3, 0))
+
+        if not item["hot_available"] and not item["iced_available"]:
+            tk.Button(
+                card,
+                text="ADD TO ORDER  +",
+                command=lambda i=item: add_to_order(i),
+                fg=TEXT,
+                activebackground="#80624e",
+                activeforeground="white",
+                relief="flat",
+                font=("Arial", 9, "bold"),
+                pady=5,
+                cursor="hand2",
+            ).pack(fill="x")
+    else:
+        tk.Button(
+            card,
+            text="ADD TO ORDER  +",
+            command=lambda i=item: add_to_order(i),
+            fg=TEXT,
+            activebackground="#80624e",
+            activeforeground="white",
+            relief="flat",
+            font=("Arial", 9, "bold"),
+            pady=5,
+            cursor="hand2",
+        ).pack(fill="x")
+
+# cards
+for column in range(2):
+    cards_frame.grid_columnconfigure(column, weight=1, uniform="cards")
+
+drink_items = [item for item in MENU_ITEMS if item["category"] == "DRINKS"]
+food_items = [item for item in MENU_ITEMS if item["category"] == "FOOD"]
+
+tk.Label(
+    cards_frame, text="DRINKS", bg=BG, fg=HEADER,
+    font=("Arial", 12, "bold"),
+).grid(row=0, column=0, columnspan=2, sticky="w", padx=7, pady=(4, 0))
+
+for index, item in enumerate(drink_items):
+    add_menu_card(cards_frame, item, 1 + index // 2, index % 2)
+
+food_heading_row = 1 + (len(drink_items) + 1) // 2
+
+tk.Label(
+    cards_frame, text="FOOD", bg=BG, fg=HEADER,
+    font=("Arial", 12, "bold"),
+).grid(row=food_heading_row, column=0, columnspan=2, sticky="w", padx=7, pady=(14, 0))
+
+for index, item in enumerate(food_items):
+    add_menu_card(
+        cards_frame,
+        item,
+        food_heading_row + 1 + index // 2,
+        index % 2,
+    )
+
+# order panel
 tk.Label(
     order_panel,
     text="Your Order",
     font=("Courier New", 20, "bold"),
-    bg="#ffffff",
-    fg="#000000"
+    bg="white",
+    fg=TEXT,
 ).pack(anchor="w")
 
 count_label = tk.Label(
     order_panel,
     text="0 items",
-    font=("Courier New", 10),
-    bg="#ffffff",
-    fg="#000000"
+    font=("Arial", 10),
+    bg="white",
+    fg=MUTED,
 )
-count_label.pack(anchor="w", pady=(3, 15))
+count_label.pack(anchor="w", pady=(3, 12))
 
-# order list label
-table_frame = tk.Frame(order_panel, bg="#ffffff")
-table_frame.pack(fill="both", expand=True)
+# order menu column headings
+heading_frame = tk.Frame(order_panel, bg=ACCENT)
+heading_frame.pack(fill="x", pady=(0, 5))
 
-# Table headings
-heading_frame = tk.Frame(table_frame, bg=accent)
-heading_frame.pack(fill="x")
+tk.Label(
+    heading_frame, text="ITEM", bg=ACCENT, fg=HEADER,
+    font=("Arial", 9, "bold"), anchor="w",
+).pack(side="left", padx=8, pady=8)
 
-columns = [
-    ("ITEM", 110),
-    ("QTY", 40),
-    ("PRICE", 65),
-    ("TOTAL", 70)
-]
+tk.Label(
+    heading_frame, text="QTY / TOTAL", bg=ACCENT, fg=HEADER,
+    font=("Arial", 9, "bold"),
+).pack(side="right", padx=8, pady=8)
 
-for title, width in columns:
-    tk.Label(
-        heading_frame,
-        text=title,
-        width=width // 8,
-        bg=accent,
-        fg=HD,
-        font=("Arial", 9, "bold"),
-        anchor="center"
-    ).pack(side="left", padx=2, pady=10)
-
-# ordered items
-order_items_frame = tk.Frame(table_frame, bg="#ffffff")
+order_items_frame = tk.Frame(order_panel, bg="white")
 order_items_frame.pack(fill="both", expand=True)
 
+bottom = tk.Frame(order_panel, bg="white")
+bottom.pack(fill="x", side="bottom", pady=(10, 0))
 
-#-------------------------------
+tk.Frame(bottom, bg="#e5d6ca", height=1).pack(fill="x", pady=(0, 10))
 
+total_row = tk.Frame(bottom, bg="white")
+total_row.pack(fill="x")
+
+tk.Label(
+    total_row, text="TOTAL", bg="white", fg=TEXT,
+    font=("Arial", 13, "bold"),
+).pack(side="left")
+
+total_label = tk.Label(
+    total_row, text="$0.00", bg="white", fg=HEADER,
+    font=("Arial", 16, "bold"),
+)
+total_label.pack(side="right")
+
+# checkout button
+tk.Button(
+    bottom,
+    text="CHECKOUT",
+    command=checkout,
+    fg=BUTTON,
+    activebackground="#80624e",
+    activeforeground="white",
+    relief="flat",
+    font=("Arial", 10, "bold"),
+    pady=9,
+    cursor="hand2",
+).pack(fill="x", pady=(14, 6))
+
+# clear button
+tk.Button(
+    bottom,
+    text="CLEAR ORDER",
+    command=clear_order,
+    fg=BUTTON,
+    activebackground="#d3a98d",
+    relief="flat",
+    font=("Arial", 10, "bold"),
+    pady=9,
+    cursor="hand2",
+).pack(fill="x")
+
+refresh_order()
 root.mainloop()
