@@ -574,41 +574,130 @@ count_label = tk.Label(
 )
 count_label.pack(anchor="w", pady=(3, 12))
 
-# order menu column headings
 heading_frame = tk.Frame(order_panel, bg=ACCENT)
 heading_frame.pack(fill="x", pady=(0, 5))
 
 tk.Label(
-    heading_frame, text="ITEM", bg=ACCENT, fg=HEADER,
-    font=("Arial", 9, "bold"), anchor="w",
+    heading_frame,
+    text="ITEM",
+    bg=ACCENT,
+    fg=HEADER,
+    font=("Arial", 9, "bold"),
+    anchor="w",
 ).pack(side="left", padx=8, pady=8)
 
 tk.Label(
-    heading_frame, text="QTY / TOTAL", bg=ACCENT, fg=HEADER,
+    heading_frame,
+    text="QTY / TOTAL",
+    bg=ACCENT,
+    fg=HEADER,
     font=("Arial", 9, "bold"),
 ).pack(side="right", padx=8, pady=8)
 
-order_items_frame = tk.Frame(order_panel, bg="white")
-order_items_frame.pack(fill="both", expand=True)
-
 bottom = tk.Frame(order_panel, bg="white")
-bottom.pack(fill="x", side="bottom", pady=(10, 0))
+bottom.pack(
+    fill="x",
+    side="bottom",
+    pady=(10, 0)
+)
 
-tk.Frame(bottom, bg="#e5d6ca", height=1).pack(fill="x", pady=(0, 10))
+tk.Frame(
+    bottom,
+    bg="#e5d6ca",
+    height=1
+).pack(
+    fill="x",
+    pady=(0, 10)
+)
 
 total_row = tk.Frame(bottom, bg="white")
 total_row.pack(fill="x")
 
 tk.Label(
-    total_row, text="TOTAL", bg="white", fg=TEXT,
+    total_row,
+    text="TOTAL",
+    bg="white",
+    fg=TEXT,
     font=("Arial", 13, "bold"),
 ).pack(side="left")
 
 total_label = tk.Label(
-    total_row, text="$0.00", bg="white", fg=HEADER,
+    total_row,
+    text="$0.00",
+    bg="white",
+    fg=HEADER,
     font=("Arial", 16, "bold"),
 )
 total_label.pack(side="right")
+
+
+order_scroll_area = tk.Frame(
+    order_panel,
+    bg="white"
+)
+order_scroll_area.pack(
+    fill="both",
+    expand=True
+)
+
+order_canvas = tk.Canvas(
+    order_scroll_area,
+    bg="white",
+    highlightthickness=0
+)
+
+order_scrollbar = tk.Scrollbar(
+    order_scroll_area,
+    orient="vertical",
+    command=order_canvas.yview
+)
+
+order_items_frame = tk.Frame(
+    order_canvas,
+    bg="white"
+)
+
+order_window = order_canvas.create_window(
+    (0, 0),
+    window=order_items_frame,
+    anchor="nw"
+)
+
+order_canvas.configure(
+    yscrollcommand=order_scrollbar.set
+)
+
+order_scrollbar.pack(
+    side="right",
+    fill="y"
+)
+
+order_canvas.pack(
+    side="left",
+    fill="both",
+    expand=True
+)
+
+def update_order_scroll(event=None):
+    order_canvas.configure(
+        scrollregion=order_canvas.bbox("all")
+    )
+
+    order_canvas.itemconfigure(
+        order_window,
+        width=order_canvas.winfo_width()
+    )
+
+
+order_items_frame.bind(
+    "<Configure>",
+    update_order_scroll
+)
+
+order_canvas.bind(
+    "<Configure>",
+    update_order_scroll
+)
 
 # checkout button
 tk.Button(
