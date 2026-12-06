@@ -1,14 +1,16 @@
 from services.database_service import DatabaseService
 from models.order import Order
 from models.transaction import Transaction
+from models.user import User
 
 db = DatabaseService()
+user = User(1, "Nivedha", "nivedha123")
 
 # 1. Get menu
 items = db.get_menu_items()
 
 # 2. Create order
-order = Order()
+order = Order(user)
 
 # Use actual items from database
 latte = items[1]
@@ -32,3 +34,8 @@ db.save_transaction(transaction)
 
 print("Transaction ID:", transaction.transaction_id)
 print("Order status:", order.status)
+
+orders = db.get_user_orders(2)
+
+for order in orders:
+    print(order)

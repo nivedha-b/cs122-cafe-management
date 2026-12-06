@@ -73,6 +73,7 @@ class DatabaseService:
             )
 
         connection.commit()
+        print(f"Order saved with order_id {order.order_id}, user_id {order.user.user_id}")
         connection.close()
 
     def save_transaction(self, transaction):
@@ -97,6 +98,7 @@ class DatabaseService:
         transaction.order.set_status("COMPLETED")
 
         connection.commit()
+        print(f"Transaction saved with transaction_id {transaction.transaction_id}")
         connection.close()
     
     def create_user(self, name, username, password):
@@ -158,3 +160,39 @@ class DatabaseService:
             return User(row[0], row[1], row[2])
           
         return None
+
+    def get_user_orders(self, user_id):
+        connection = self.connect()
+        c = connection.cursor()
+
+        c.execute("""
+            SELECT order_id, total, status, order_date
+            FROM Orders
+            WHERE user_id = ?
+            ORDER BY order_date DESC
+        """, (user_id,))
+
+        orders = c.fetchall()
+
+        connection.close()
+
+        return orders
+
+    def get_order_items_by_order(self, order_id):
+        connection = self.connect()
+        c = connection.cursor()
+
+        c.execute("""
+            SELECT M.name, O.quantity, O.temperature
+            FROM OrderItem O INNER JOIN MenuItem M
+            ON O.item_id = M.item_id
+            WHERE O.order_id = ?
+        """, (order_id,))
+
+        order_items = c.fetchall()
+        for item in order_items:
+            print(f"Retrieved {item[0]} x {item[1]} from order_id {order_id}")
+
+        connection.close()
+
+        return order_items

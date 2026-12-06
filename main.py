@@ -78,7 +78,16 @@ def show_login():
         fg=TEXT
     ).pack()
 
-    username_entry = tk.Entry(login_window)
+    username_entry = tk.Entry(
+        login_window,
+        bg=CARD,
+        fg=TEXT,
+        insertbackground=TEXT,
+        highlightbackground=HEADER,
+        highlightcolor=HEADER,
+        highlightthickness=1,
+        relief="flat"
+    )
     username_entry.pack(pady=(5, 15))
 
     tk.Label(
@@ -88,7 +97,17 @@ def show_login():
         fg=TEXT
     ).pack()
 
-    password_entry = tk.Entry(login_window, show="*")
+    password_entry = tk.Entry(
+        login_window,
+        show="*",
+        bg=CARD,
+        fg=TEXT,
+        insertbackground=TEXT,
+        highlightbackground=HEADER,
+        highlightcolor=HEADER,
+        highlightthickness=1,
+        relief="flat"
+    )
     password_entry.pack(pady=(5, 20))
 
     def login():
@@ -107,18 +126,36 @@ def show_login():
             return
 
         current_user = user
+
+        user_label.config(text=f"{current_user.name}  ▾")
         login_window.destroy()
 
     tk.Button(
         login_window,
         text="LOG IN",
-        command=login
+        command=login,
+        fg=BUTTON,
+        activebackground="#80624e",
+        activeforeground="white",
+        relief="flat",
+        font=("Arial", 12, "bold"),
+        width=15,
+        pady=4,
+        cursor="hand2"
     ).pack(pady=10)
 
     tk.Button(
         login_window,
         text="SIGN UP",
-        command=show_signup
+        command=show_signup,
+        fg=BUTTON,
+        activebackground="#80624e",
+        activeforeground="white",
+        relief="flat",
+        font=("Arial", 12, "bold"),
+        width=15,
+        pady=4,
+        cursor="hand2"
     ).pack(pady=5)
 
 def show_signup():
@@ -145,7 +182,16 @@ def show_signup():
         fg=TEXT
     ).pack()
 
-    name_entry = tk.Entry(signup_window)
+    name_entry = tk.Entry(
+        signup_window,
+        bg=CARD,
+        fg=TEXT,
+        insertbackground=TEXT,
+        highlightbackground=HEADER,
+        highlightcolor=HEADER,
+        highlightthickness=1,
+        relief="flat"
+    )
     name_entry.pack(pady=(5, 15))
 
     tk.Label(
@@ -155,7 +201,16 @@ def show_signup():
         fg=TEXT
     ).pack()
 
-    username_entry = tk.Entry(signup_window)
+    username_entry = tk.Entry(
+        signup_window,
+        bg=CARD,
+        fg=TEXT,
+        insertbackground=TEXT,
+        highlightbackground=HEADER,
+        highlightcolor=HEADER,
+        highlightthickness=1,
+        relief="flat"
+    )
     username_entry.pack(pady=(5, 15))
 
     tk.Label(
@@ -165,7 +220,17 @@ def show_signup():
         fg=TEXT
     ).pack()
 
-    password_entry = tk.Entry(signup_window, show="*")
+    password_entry = tk.Entry(
+        signup_window,
+        show="*",
+        bg=CARD,
+        fg=TEXT,
+        insertbackground=TEXT,
+        highlightbackground=HEADER,
+        highlightcolor=HEADER,
+        highlightthickness=1,
+        relief="flat"
+    )
     password_entry.pack(pady=(5, 15))
 
     tk.Label(
@@ -175,7 +240,17 @@ def show_signup():
         fg=TEXT
     ).pack()
 
-    confirm_password_entry = tk.Entry(signup_window, show="*")
+    confirm_password_entry = tk.Entry(
+        signup_window,
+        show="*",
+        bg=CARD,
+        fg=TEXT,
+        insertbackground=TEXT,
+        highlightbackground=HEADER,
+        highlightcolor=HEADER,
+        highlightthickness=1,
+        relief="flat"
+    )
     confirm_password_entry.pack(pady=(5, 20))
 
     def create_account():
@@ -221,10 +296,27 @@ def show_signup():
     tk.Button(
         signup_window,
         text="CREATE ACCOUNT",
-        command=create_account
+        command=create_account,
+        fg=BUTTON,
+        activebackground="#80624e",
+        activeforeground="white",
+        relief="flat",
+        font=("Arial", 12, "bold"),
+        width=15,
+        pady=4,
+        cursor="hand2"
     ).pack(pady=10)
 
-            
+# logout
+def logout():
+    global current_user
+
+    current_user = None
+    user_label.config(text="")
+
+    clear_order()
+
+    show_login()
 
 # functions
 def money(amount):
@@ -382,6 +474,110 @@ def make_quantity_button(parent, text, command):
 
     return button_frame
 
+def show_user_menu(event):
+    user_menu.post(
+        user_label.winfo_rootx(),
+        user_label.winfo_rooty() + user_label.winfo_height()
+    )
+
+def show_past_orders():
+    if current_user is None:
+        return
+
+    orders = db_service.get_user_orders(current_user.user_id)
+
+    orders_window = tk.Toplevel(root)
+    orders_window.title("Past Orders")
+    orders_window.geometry("500x450")
+    orders_window.configure(bg=BG)
+
+    tk.Label(
+        orders_window,
+        text="Past Orders",
+        bg=BG,
+        fg=TEXT,
+        font=("Courier New", 20, "bold")
+    ).pack(pady=(25, 15))
+
+    if not orders:
+        tk.Label(
+            orders_window,
+            text="You haven't placed any orders yet.",
+            bg=BG,
+            fg=MUTED,
+            font=("Arial", 11)
+        ).pack(pady=30)
+        return
+    
+    for order in orders:
+        order_id, total, status, order_date = order
+
+        tk.Button(
+            orders_window,
+            text=f"Order #{order_id}  •  {money(total)}  •  {status}\n{order_date}",
+            command=lambda oid=order_id, t=total, s=status, d=order_date:
+                show_order_details(oid, t, s, d),
+            bg=CARD,
+            fg=TEXT,
+            activebackground=ACCENT,
+            relief="flat",
+            font={"Arial", 10},
+            anchor="center",
+            padx=15,
+            pady=10,
+            cursor="hand2"
+        ).pack(fill="x", padx=30, pady=5)
+
+def show_order_details(order_id, total, status, order_date):
+    order_items = db_service.get_order_items_by_order(order_id)
+
+    details_window = tk.Toplevel(root)
+    details_window.title(f"Order #{order_id}")
+    details_window.geometry("400x400")
+    details_window.configure(bg=BG)
+
+    tk.Label(
+        details_window,
+        text=f"Order #{order_id}",
+        bg=BG,
+        fg=TEXT,
+        font=("Courier New", 18, "bold")
+    ).pack(pady=(25, 5))
+
+    tk.Label(
+        details_window,
+        text=f"{order_date} • {status}",
+        bg=BG,
+        fg=MUTED,
+        font={"Arial", 10}
+    ).pack(pady=(0, 20))
+
+    # Display each item
+    for name, quantity, temperature in order_items:
+        description = name
+
+        if temperature:
+            description += f" ({temperature.title()})"
+
+        tk.Label(
+            details_window,
+            text=f"{description} x {quantity}",
+            bg=CARD,
+            fg=TEXT,
+            font=("Arial", 11),
+            anchor="w",
+            padx=15,
+            pady=8
+        ).pack(fill="x", padx=30, pady=3)
+
+    tk.Label(
+        details_window,
+        text=f"Total: {money(total)}",
+        bg=BG,
+        fg=HEADER,
+        font=("Arial", 13, "bold")
+    ).pack(pady=20)
+
 # header
 header = tk.Frame(root, bg=HEADER, height=85)
 header.pack(fill="x")
@@ -389,6 +585,29 @@ header.pack_propagate(False)
 
 cafe_name = tk.Label(header, text="N Squared Cafe", bg=HEADER, fg="white", font=("Courier New", 24, "bold"))
 cafe_name.pack(pady=20)
+
+# logged-in user name
+user_label = tk.Label(
+    header,
+    text="",
+    bg=HEADER,
+    fg="white",
+    font=("Arial", 12, "bold"),
+    cursor="hand2"
+)
+
+user_label.place(
+    relx=0.97,
+    rely=0.5,
+    anchor="e"
+)
+
+user_menu = tk.Menu(root, tearoff=0)
+user_menu.add_separator()
+user_menu.add_command(label="Past Orders", command=show_past_orders)
+user_menu.add_command(label="Log Out", command=logout)
+
+user_label.bind("<Button-1>", show_user_menu)
 
 # main content
 main = tk.Frame(root, bg=BG)
