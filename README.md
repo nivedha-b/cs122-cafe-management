@@ -1,41 +1,92 @@
-# cs122-cafe-management
+# CS122 Cafe Management
+
+A cafe management application built with Python, Tkinter, and SQLite. The application allows users to create an account, log in, browse the cafe menu, customize and place orders, complete transactions, and view their past orders.
+
 ## Setup
-1. In the project root, create a virtual environment by running:
 
-    ```bash
-    python3 -m venv .venv
-    ``` 
+1. **Create a virtual environment**
 
-    or
+   In the project root, run:
 
-    ```bash
-    python -m venv .venv
-    ``` 
-    depending on your python version. 
+   ```bash
+   python3 -m venv .venv
+   ```
 
+   or
 
-2. Activate the virtual environment:
+   ```bash
+   python -m venv .venv
+   ```
 
-    ```bash
-    source .venv/bin/activate
-    ```
+   depending on your Python installation.
 
+2. **Activate the virtual environment**
 
-3. Install the required dependencies:
+   On macOS/Linux:
 
-    ```bash
-    pip install -r requirements.txt
-    ```
+   ```bash
+   source .venv/bin/activate
+   ```
 
+   On Windows Command Prompt:
 
-4. Run database.py to create and initialize the database:
+   ```cmd
+   .venv\Scripts\activate
+   ```
 
-    ```bash
-    python3 database.py
-    ```
+   On Windows PowerShell:
 
-    or
+   ```powershell
+   .venv\Scripts\Activate.ps1
+   ```
 
-    ```bash
-    python database.py
-    ```
+3. **Install the required dependencies**
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Initialize the database**
+
+   Run `database.py` to create and initialize the SQLite database:
+
+   ```bash
+   python3 database.py
+   ```
+
+   or
+
+   ```bash
+   python database.py
+   ```
+
+5. **Run the application**
+
+   ```bash
+   python3 main.py
+   ```
+
+   or
+
+   ```bash
+   python main.py
+   ```
+
+## Features
+
+- User account creation and login
+- Secure password hashing
+- Menu items loaded from an SQLite database
+- Food and drink ordering
+- Hot and iced drink options
+- Shopping cart with quantity controls and order totals
+- Order checkout and transaction tracking
+- User-specific past order history
+- Detailed views of previous orders, with totals, items, and item quantities
+
+## Technologies
+
+- **Python** — application development
+- **Tkinter** — graphical user interface
+- **SQLite** — database storage
+- **unittest** — model testing
