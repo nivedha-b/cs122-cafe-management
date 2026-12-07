@@ -508,12 +508,59 @@ def show_past_orders():
             font=("Arial", 11)
         ).pack(pady=30)
         return
-    
+
+    orders_canvas = tk.Canvas(
+        orders_window,
+        bg=BG,
+        highlightthickness=0
+    )
+
+    orders_scrollbar = tk.Scrollbar(
+        orders_window,
+        orient="vertical",
+        command=orders_canvas.yview
+    )
+
+    orders_canvas.configure(
+        yscrollcommand=orders_scrollbar.set
+    )
+
+    orders_scrollbar.pack(side="right", fill="y")
+    orders_canvas.pack(side="left", fill="both", expand=True)
+
+    orders_frame = tk.Frame(orders_canvas, bg=BG)
+
+    canvas_window = orders_canvas.create_window(
+        (0, 0),
+        window=orders_frame,
+        anchor="nw"
+    )
+
+    def update_orders_scroll(event=None):
+        orders_canvas.configure(
+            scrollregion=orders_canvas.bbox("all")
+        )
+
+        orders_canvas.itemconfigure(
+            canvas_window,
+            width=orders_canvas.winfo_width()
+        )
+
+    orders_frame.bind(
+        "<Configure>",
+        update_orders_scroll
+    )
+
+    orders_canvas.bind(
+        "<Configure>",
+        update_orders_scroll
+    )
+
     for order in orders:
         order_id, total, status, order_date = order
 
         tk.Button(
-            orders_window,
+            orders_frame,
             text=f"Order #{order_id}  •  {money(total)}  •  {status}\n{order_date}",
             command=lambda oid=order_id, t=total, s=status, d=order_date:
                 show_order_details(oid, t, s, d),
